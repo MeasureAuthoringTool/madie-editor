@@ -249,9 +249,12 @@ export class TerminologyServiceApi {
     );
   }
 
-  async validateCodeSystemMapping(codes: string[]): Promise<string[]> {
+  async validateCodeSystemMapping(
+    codes: string[],
+    model: string
+  ): Promise<string[]> {
     const response = await axios.put(
-      `${this.baseUrl}/terminology/validations/code-system-mapping`,
+      `${this.baseUrl}/terminology/validations/code-system-mapping?model=${model}`,
       codes,
       {
         headers: {

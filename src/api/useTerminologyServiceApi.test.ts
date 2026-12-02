@@ -111,6 +111,28 @@ describe("TerminologyServiceApi test", () => {
     });
   });
 
+  describe("Code system mapping validation", () => {
+    const service = new TerminologyServiceApi(
+      "http://mock-base-url",
+      () => "test.jwt"
+    );
+
+    it("passes the model and code systems to the validation endpoint", async () => {
+      mockedAxios.put.mockResolvedValue({
+        data: ["unsupported-system"],
+      } as any);
+
+      await expect(
+        service.validateCodeSystemMapping(["unsupported-system"], "QI-Core")
+      ).resolves.toEqual(["unsupported-system"]);
+      expect(mockedAxios.put).toHaveBeenCalledWith(
+        "http://mock-base-url/terminology/validations/code-system-mapping?model=QI-Core",
+        ["unsupported-system"],
+        { headers: { Authorization: "Bearer test.jwt" } }
+      );
+    });
+  });
+
   describe("Code systems last updated", () => {
     const service = new TerminologyServiceApi(
       "http://mock-base-url",

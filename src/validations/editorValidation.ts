@@ -33,7 +33,8 @@ export const getAllErrors = async (
   checkContext: boolean,
   terminologyServiceApi: TerminologyServiceApi,
   qdmApi: QdmElmTranslationServiceApi,
-  fhirApi: FhirElmTranslationServiceApi
+  fhirApi: FhirElmTranslationServiceApi,
+  model: string
 ): Promise<ValidationResult> => {
   if (cql && cql.trim().length > 0) {
     const cqlResult: CqlResult = new CqlAntlr(cql).parse();
@@ -64,6 +65,7 @@ export const getAllErrors = async (
         ),
         validateCodeSystemMapping(
           candidates.map((c) => c.name),
+          model,
           terminologyServiceApi
         ),
       ]);

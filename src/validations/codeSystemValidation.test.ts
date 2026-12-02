@@ -6,6 +6,7 @@ import ValidateCustomCqlCodes, {
   getCustomCqlCodes,
   mapCodeSystemErrorsToTranslationErrors,
   getCodeMappingCandidates,
+  validateCodeSystemMapping,
   mapMappingErrorsToTranslationErrors,
 } from "./codesystemValidation";
 import useTerminologyServiceApi, {
@@ -285,7 +286,7 @@ describe("Code System validation", () => {
         text: "codesystem \"ActPriority:HL7V3.0_2021-03\": 'http://terminology.hl7.org/CodeSystem/v3-ActPriority’ version ‘HL7V3.0_2021-03'",
         start: { line: 10, position: 0 },
         stop: { line: 10, position: 121 },
-        oid: "'http://terminology.hl7.org/CodeSystem/v3-ActPriority’ version ‘HL7V3.0_2021-03'",
+        oid: "'http://terminology.hl7.org/CodeSystem/v3-ActPriority'",
         name: '"ActPriority:HL7V3.0_2021-03"',
       },
     ],
@@ -421,33 +422,46 @@ describe("Code System validation", () => {
     expect(elmTranslationErrors.length).toBe(1);
   });
 
-  it("getCodeMappingCandidates includes both codes and codeSystems with quote-stripped names", () => {
+  it("getCodeMappingCandidates includes code systems with quote-stripped OIDs", () => {
     const result = getCodeMappingCandidates(cqlResult);
 
     expect(result).toEqual([
       {
-        name: "ActPriority:HL7V3.0_2021-03",
-        source: cqlResult.codes[0],
-      },
-      {
-        name: "ActPriority:HL7V3.0_2021-03",
+        name: "http://terminology.hl7.org/CodeSystem/v3-ActPriority",
         source: cqlResult.codeSystems[0],
       },
     ]);
   });
 
+  it("validateCodeSystemMapping passes the model to the terminology service", async () => {
+    const terminologyApi = {
+      validateCodeSystemMapping: jest.fn().mockResolvedValue(["unsupported"]),
+    };
+
+    await expect(
+      validateCodeSystemMapping(
+        ["unsupported"],
+        "QI-Core",
+        terminologyApi as any
+      )
+    ).resolves.toEqual(["unsupported"]);
+    expect(terminologyApi.validateCodeSystemMapping).toHaveBeenCalledWith(
+      ["unsupported"],
+      "QI-Core"
+    );
+  });
+
   it("mapMappingErrorsToTranslationErrors returns translation errors for invalid mapped candidates", () => {
     const result = mapMappingErrorsToTranslationErrors(
-      ["ActPriority:HL7V3.0_2021-03"],
+      ["http://terminology.hl7.org/CodeSystem/v3-ActPriority"],
       getCodeMappingCandidates(cqlResult)
     );
 
-    expect(result).toHaveLength(2);
+    expect(result).toHaveLength(1);
     expect(result[0].errorType).toBe("Code System Mapping");
     expect(result[0].message).toContain(
-      "MADiE does not support the code system, 'ActPriority:HL7V3.0_2021-03'."
+      "MADiE does not support the code system, 'http://terminology.hl7.org/CodeSystem/v3-ActPriority'."
     );
-    expect(result[1].errorType).toBe("Code System Mapping");
   });
 });
 

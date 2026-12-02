@@ -109,22 +109,18 @@ export const getCustomCqlCodes = (
 export const getCodeMappingCandidates = (
   cqlResult: CqlResult
 ): CodeMappingCandidate[] => [
-  ...(cqlResult?.codes?.map((code) => ({
-    name: code.codeSystem.replace(/['"]/g, ""),
-    source: code,
-  })) ?? []),
-
   ...(cqlResult?.codeSystems?.map((codeSystem) => ({
-    name: codeSystem.name.replace(/['"]/g, ""),
+    name: codeSystem.oid.replace(/['"]/g, ""),
     source: codeSystem,
   })) ?? []),
 ];
 
 export const validateCodeSystemMapping = async (
   codes: string[],
+  model: string,
   terminologyServiceApi: TerminologyServiceApi
 ): Promise<string[]> => {
-  return terminologyServiceApi.validateCodeSystemMapping(codes);
+  return terminologyServiceApi.validateCodeSystemMapping(codes, model);
 };
 
 export const mapMappingErrorsToTranslationErrors = (
