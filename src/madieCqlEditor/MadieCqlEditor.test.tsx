@@ -7,6 +7,7 @@ import MadieCqlEditor, {
   mapParserErrorsToMonacoMarkers,
   parseEditorContent,
   setCommandEnabled,
+  sanitizeValueSetDeclaration,
   updateEditorContent,
 } from "./MadieCqlEditor";
 
@@ -340,6 +341,16 @@ describe("CQL sync and parser behavior", () => {
       "valueset \"Encounter Inpatient\": 'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.666.5.307'"
     );
     expect(result.cql).not.toContain("version 20260201");
+  });
+
+  it("keeps a Conversion of Cardiac Rhythm valueset unchanged when it has no version suffix", () => {
+    const valueSet =
+      'valueset "Conversion of Cardiac Rhythm": "http://loinc.org"';
+
+    expect(sanitizeValueSetDeclaration(valueSet)).toEqual({
+      sanitizedText: valueSet,
+      changed: false,
+    });
   });
 
   it("keeps a valid valueset declaration unchanged when it has no unsupported version suffix", async () => {
