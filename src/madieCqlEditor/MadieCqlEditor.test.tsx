@@ -345,7 +345,7 @@ describe("CQL sync and parser behavior", () => {
 
   it("keeps a Conversion of Cardiac Rhythm valueset unchanged when it has no version suffix", () => {
     const valueSet =
-      'valueset "Conversion of Cardiac Rhythm": "http://loinc.org"';
+      'valueset "Conversion of Cardiac Rhythm": "http://test.org"';
 
     expect(sanitizeValueSetDeclaration(valueSet)).toEqual({
       sanitizedText: valueSet,
