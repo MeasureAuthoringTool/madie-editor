@@ -5,9 +5,6 @@ import ValidateCustomCqlCodes, {
   validateAccessModifierErrors,
   getCustomCqlCodes,
   mapCodeSystemErrorsToTranslationErrors,
-  getCodeMappingCandidates,
-  validateCodeSystemMapping,
-  mapMappingErrorsToTranslationErrors,
 } from "./codesystemValidation";
 import useTerminologyServiceApi, {
   CustomCqlCode,
@@ -387,12 +384,13 @@ describe("Code System validation", () => {
     expect(JSON.stringify(result).includes("codeSystem")).toBeFalsy();
   });
 
-  it("getCustomCqlCodes input cql is null", () => {
+  it("getCustomCqlCodes includes code systems that have no associated code", () => {
     const result: CustomCqlCode[] = getCustomCqlCodes(
       "test",
       cqlResultWithNoCodes
     );
-    expect(result.length).toBe(0);
+    expect(result).toHaveLength(1);
+    expect(result[0].codeSystem).toBe(cqlCodeSystems[0]);
   });
 
   it("getCustomCqlCodes input cql has valid code system", () => {
@@ -422,46 +420,22 @@ describe("Code System validation", () => {
     expect(elmTranslationErrors.length).toBe(1);
   });
 
-  it("getCodeMappingCandidates includes code systems with quote-stripped OIDs", () => {
-    const result = getCodeMappingCandidates(cqlResult);
-
-    expect(result).toEqual([
-      {
-        name: "http://terminology.hl7.org/CodeSystem/v3-ActPriority",
-        source: cqlResult.codeSystems[0],
-      },
-    ]);
-  });
-
-  it("validateCodeSystemMapping passes the model to the terminology service", async () => {
-    const terminologyApi = {
-      validateCodeSystemMapping: jest.fn().mockResolvedValue(["unsupported"]),
+  it("does not create code errors for standalone code systems", () => {
+    const standaloneCodeSystem = {
+      ...cqlCodeSystems[0],
+      valid: false,
+      errorMessage: "Invalid code system",
+      start: { line: 10, position: 0 },
+      stop: { line: 10, position: 121 },
     };
 
-    await expect(
-      validateCodeSystemMapping(
-        ["unsupported"],
-        "QI-Core",
-        terminologyApi as any
-      )
-    ).resolves.toEqual(["unsupported"]);
-    expect(terminologyApi.validateCodeSystemMapping).toHaveBeenCalledWith(
-      ["unsupported"],
-      "QI-Core"
-    );
-  });
-
-  it("mapMappingErrorsToTranslationErrors returns translation errors for invalid mapped candidates", () => {
-    const result = mapMappingErrorsToTranslationErrors(
-      ["http://terminology.hl7.org/CodeSystem/v3-ActPriority"],
-      getCodeMappingCandidates(cqlResult)
-    );
+    const result = mapCodeSystemErrorsToTranslationErrors([
+      { codeSystem: standaloneCodeSystem } as CustomCqlCode,
+    ]);
 
     expect(result).toHaveLength(1);
-    expect(result[0].errorType).toBe("Code System Mapping");
-    expect(result[0].message).toContain(
-      "MADiE does not support the code system, 'http://terminology.hl7.org/CodeSystem/v3-ActPriority'."
-    );
+    expect(result[0].errorType).toBe("VSAC");
+    expect(result[0].message).toBe("Invalid code system");
   });
 });
 

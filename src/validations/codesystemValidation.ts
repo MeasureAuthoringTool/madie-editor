@@ -16,11 +16,6 @@ export interface CustomCqlCode extends Omit<CqlCode, "codeSystem"> {
   errorMessage?: string;
 }
 
-export interface CodeMappingCandidate {
-  name: string;
-  source: CqlCode | CqlCodeSystem;
-}
-
 export const mapCodeSystemErrorsToTranslationErrors = (
   cqlCodes: CustomCqlCode[]
 ): ElmTranslationError[] => {
@@ -28,7 +23,7 @@ export const mapCodeSystemErrorsToTranslationErrors = (
   cqlCodes
     .filter((code) => !code.valid || !code.codeSystem?.valid)
     .forEach((code) => {
-      if (!code.valid) {
+      if (!code.valid && code.codeId) {
         result.push(getCqlErrors(code, "Error", "Code"));
       }
       if (code.codeSystem && !code.codeSystem.valid) {
@@ -96,49 +91,25 @@ export const getCustomCqlCodes = (
 ): CustomCqlCode[] => {
   // using Antlr to get cqlCodes & cqlCodeSystems
   // Constructs a list of CustomCqlCode objects, which are validated in terminology service
-  return cqlResult?.codes?.map((code) => {
-    return {
-      ...code,
-      codeSystem: cqlResult.codeSystems?.find(
-        (codeSys) => codeSys.name === code.codeSystem
-      ),
-    };
-  });
-};
+  const customCqlCodes =
+    cqlResult?.codes?.map((code) => {
+      return {
+        ...code,
+        codeSystem: cqlResult.codeSystems?.find(
+          (codeSys) => codeSys.name === code.codeSystem
+        ),
+      };
+    }) ?? [];
 
-export const getCodeMappingCandidates = (
-  cqlResult: CqlResult
-): CodeMappingCandidate[] => [
-  ...(cqlResult?.codeSystems?.map((codeSystem) => ({
-    name: codeSystem.oid.replace(/['"]/g, ""),
-    source: codeSystem,
-  })) ?? []),
-];
+  const associatedCodeSystemNames = new Set(
+    cqlResult?.codes?.map((code) => code.codeSystem)
+  );
+  const codeSystemsWithoutCodes =
+    cqlResult?.codeSystems
+      ?.filter((codeSystem) => !associatedCodeSystemNames.has(codeSystem.name))
+      .map((codeSystem) => ({ codeSystem })) ?? [];
 
-export const validateCodeSystemMapping = async (
-  codes: string[],
-  model: string,
-  terminologyServiceApi: TerminologyServiceApi
-): Promise<string[]> => {
-  return terminologyServiceApi.validateCodeSystemMapping(codes, model);
-};
-
-export const mapMappingErrorsToTranslationErrors = (
-  mappingErrors: string[],
-  candidates: CodeMappingCandidate[]
-): ElmTranslationError[] => {
-  return candidates
-    .filter((candidate) => mappingErrors.includes(candidate.name))
-    .map((candidate) =>
-      getCqlErrors(
-        {
-          ...candidate.source,
-          errorMessage: `MADiE does not support the code system, '${candidate.name}'. Please contact the help desk if you need to use this code system.`,
-        },
-        "Error",
-        "Code System Mapping"
-      )
-    );
+  return [...customCqlCodes, ...codeSystemsWithoutCodes];
 };
 
 const ValidateCustomCqlCodes = async (
