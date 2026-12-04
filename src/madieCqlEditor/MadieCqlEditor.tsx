@@ -155,7 +155,7 @@ export const sanitizeValueSetDeclaration = (
   }
 
   const cleanedText = sanitizedText.replace(
-    /\bversion\b\s+('.*?'|[^\s]+)/gi,
+    /\s+\bversion\b\s+('.*?'|[^\s]+)\s*$/gi,
     ""
   );
 
