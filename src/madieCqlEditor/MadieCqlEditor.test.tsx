@@ -288,7 +288,7 @@ describe("CQL sync and parser behavior", () => {
 
     expect(result.isValueSetChanged).toEqual(true);
     expect(valueSetLine).toBe(
-      "valueset \"Test VS\":  'urn:oid:2.16.840.1.113762.1.4.1260.162' "
+      "valueset \"Test VS\":  'urn:oid:2.16.840.1.113762.1.4.1260.162'"
     );
     expect(valueSetLine).not.toContain("version");
   });
@@ -353,6 +353,42 @@ describe("CQL sync and parser behavior", () => {
     });
   });
 
+  it("removes the suffix for a full Adolescent version valueset declaration", async () => {
+    const cql =
+      "library Test version '0.0.000'\n" +
+      "using QDM version '5.6'\n" +
+      "valueset \"Adolescent version screening assessment\": 'urn:oid:2.16.840.1.113762.1.4.1260.162' version 'urn:hl7:version:20240307'\n" +
+      "context Patient";
+
+    const result = await updateEditorContent(
+      cql,
+      "",
+      "Test",
+      "",
+      "0.0.000",
+      "QDM",
+      "5.6",
+      "measureEditor"
+    );
+
+    expect(result.isValueSetChanged).toBe(true);
+    expect(result.cql).toContain(
+      "valueset \"Adolescent version screening assessment\": 'urn:oid:2.16.840.1.113762.1.4.1260.162'"
+    );
+    expect(result.cql).not.toContain("version 'urn:hl7:version:20240307'");
+  });
+
+  it("preserves the version word in a valueset name and removes only the suffix", () => {
+    const valueSet =
+      "valueset \"Adolescent version screening assessment\": 'urn:oid:2.16.840.1.113762.1.4.1260.162' version 'urn:hl7:version:20240307'";
+
+    expect(sanitizeValueSetDeclaration(valueSet)).toEqual({
+      sanitizedText:
+        "valueset \"Adolescent version screening assessment\": 'urn:oid:2.16.840.1.113762.1.4.1260.162'",
+      changed: true,
+    });
+  });
+
   it("keeps a valid valueset declaration unchanged when it has no unsupported version suffix", async () => {
     const cql =
       "library Test version '0.0.000'\n" +
@@ -408,8 +444,8 @@ context Patient`;
       expect(result.isValueSetChanged).toBe(true);
       expect(result.cql).toBe(
         cql
-          .replace("version '20260210'", "")
-          .replace("version 'urn:hl7:version:20240307'", "")
+          .replace(" version '20260210'", "")
+          .replace("\n  version 'urn:hl7:version:20240307'", "")
       );
 
       const unchanged = await updateEditorContent(
