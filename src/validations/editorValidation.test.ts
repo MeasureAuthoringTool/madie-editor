@@ -156,7 +156,6 @@ describe("Editor Validation Test", () => {
   const mockTerminologyApi = {
     checkLogin: jest.fn().mockResolvedValue(true),
     validateCodes: jest.fn().mockResolvedValue(customCqlCodesValid),
-    validateCodeSystemMapping: jest.fn().mockResolvedValue([]),
   } as unknown as TerminologyServiceApi;
 
   const mockFhirApi = {
@@ -202,7 +201,8 @@ describe("Editor Validation Test", () => {
       false,
       mockTerminologyApi,
       mockQdmApi,
-      mockFhirApi
+      mockFhirApi,
+      "QI-Core"
     );
     expect(errorsResult).toBeNull();
   });
@@ -249,7 +249,8 @@ describe("Editor Validation Test", () => {
       true,
       mockTerminologyApi,
       mockQdmApi,
-      mockFhirApi
+      mockFhirApi,
+      "QI-Core"
     );
     expect(errorsResult?.errors.length).toBe(0);
   });
@@ -315,7 +316,8 @@ describe("Editor Validation Test", () => {
       true,
       mockTerminologyApi,
       mockQdmApi,
-      mockFhirApi
+      mockFhirApi,
+      "QI-Core"
     );
     expect(errorsResult.errors.length).toBe(4);
   });
@@ -379,7 +381,8 @@ describe("Editor Validation Test", () => {
       true,
       mockTerminologyApi,
       mockQdmApi,
-      mockFhirApi
+      mockFhirApi,
+      "QI-Core"
     );
     expect(errorsResult.errors.length).toBe(3);
   });
@@ -415,7 +418,8 @@ describe("Editor Validation Test", () => {
       false,
       mockTerminologyApi,
       mockQdmApi,
-      mockFhirApi
+      mockFhirApi,
+      "QI-Core"
     );
     expect(errorsResult.externalErrors.length).toBe(1);
   });
@@ -485,7 +489,8 @@ describe("Editor Validation Test", () => {
       false,
       mockTerminologyApi,
       mockQdmApi,
-      mockFhirApi
+      mockFhirApi,
+      "QI-Core"
     );
     expect(errorsResult.errors.length).toBe(5);
     expect(errorsResult.errors[0].message).toEqual(
@@ -536,7 +541,8 @@ describe("Editor Validation Test", () => {
       true,
       mockTerminologyApi,
       mockQdmApi,
-      mockFhirApi
+      mockFhirApi,
+      "QI-Core"
     );
 
     expect(errorsResult?.errors.length).toBe(1);

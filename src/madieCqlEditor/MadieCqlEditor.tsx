@@ -138,7 +138,7 @@ const parsingLibrary = (
   };
 };
 
-const sanitizeValueSetDeclaration = (
+export const sanitizeValueSetDeclaration = (
   valueSetText: string
 ): { sanitizedText: string; changed: boolean } => {
   let sanitizedText = valueSetText;
@@ -154,7 +154,10 @@ const sanitizeValueSetDeclaration = (
     }
   }
 
-  const cleanedText = sanitizedText.replace(/version\s+('.*?'|[^\s]+)/gi, "");
+  const cleanedText = sanitizedText.replace(
+    /\bversion\b\s+('.*?'|[^\s]+)/gi,
+    ""
+  );
 
   return {
     sanitizedText: cleanedText,

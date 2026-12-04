@@ -5,8 +5,6 @@ import ValidateCustomCqlCodes, {
   validateAccessModifierErrors,
   getCustomCqlCodes,
   mapCodeSystemErrorsToTranslationErrors,
-  getCodeMappingCandidates,
-  mapMappingErrorsToTranslationErrors,
 } from "./codesystemValidation";
 import useTerminologyServiceApi, {
   CustomCqlCode,
@@ -285,7 +283,7 @@ describe("Code System validation", () => {
         text: "codesystem \"ActPriority:HL7V3.0_2021-03\": 'http://terminology.hl7.org/CodeSystem/v3-ActPriority’ version ‘HL7V3.0_2021-03'",
         start: { line: 10, position: 0 },
         stop: { line: 10, position: 121 },
-        oid: "'http://terminology.hl7.org/CodeSystem/v3-ActPriority’ version ‘HL7V3.0_2021-03'",
+        oid: "'http://terminology.hl7.org/CodeSystem/v3-ActPriority'",
         name: '"ActPriority:HL7V3.0_2021-03"',
       },
     ],
@@ -386,12 +384,13 @@ describe("Code System validation", () => {
     expect(JSON.stringify(result).includes("codeSystem")).toBeFalsy();
   });
 
-  it("getCustomCqlCodes input cql is null", () => {
+  it("getCustomCqlCodes includes code systems that have no associated code", () => {
     const result: CustomCqlCode[] = getCustomCqlCodes(
       "test",
       cqlResultWithNoCodes
     );
-    expect(result.length).toBe(0);
+    expect(result).toHaveLength(1);
+    expect(result[0].codeSystem).toBe(cqlCodeSystems[0]);
   });
 
   it("getCustomCqlCodes input cql has valid code system", () => {
@@ -421,33 +420,22 @@ describe("Code System validation", () => {
     expect(elmTranslationErrors.length).toBe(1);
   });
 
-  it("getCodeMappingCandidates includes both codes and codeSystems with quote-stripped names", () => {
-    const result = getCodeMappingCandidates(cqlResult);
+  it("does not create code errors for standalone code systems", () => {
+    const standaloneCodeSystem = {
+      ...cqlCodeSystems[0],
+      valid: false,
+      errorMessage: "Invalid code system",
+      start: { line: 10, position: 0 },
+      stop: { line: 10, position: 121 },
+    };
 
-    expect(result).toEqual([
-      {
-        name: "ActPriority:HL7V3.0_2021-03",
-        source: cqlResult.codes[0],
-      },
-      {
-        name: "ActPriority:HL7V3.0_2021-03",
-        source: cqlResult.codeSystems[0],
-      },
+    const result = mapCodeSystemErrorsToTranslationErrors([
+      { codeSystem: standaloneCodeSystem } as CustomCqlCode,
     ]);
-  });
 
-  it("mapMappingErrorsToTranslationErrors returns translation errors for invalid mapped candidates", () => {
-    const result = mapMappingErrorsToTranslationErrors(
-      ["ActPriority:HL7V3.0_2021-03"],
-      getCodeMappingCandidates(cqlResult)
-    );
-
-    expect(result).toHaveLength(2);
-    expect(result[0].errorType).toBe("Code System Mapping");
-    expect(result[0].message).toContain(
-      "MADiE does not support the code system, 'ActPriority:HL7V3.0_2021-03'."
-    );
-    expect(result[1].errorType).toBe("Code System Mapping");
+    expect(result).toHaveLength(1);
+    expect(result[0].errorType).toBe("VSAC");
+    expect(result[0].message).toBe("Invalid code system");
   });
 });
 
