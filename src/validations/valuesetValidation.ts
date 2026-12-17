@@ -16,7 +16,8 @@ const GetValueSetErrors = async (
   valuesetsArray: CqlValueSet[],
   loggedInUMLS: boolean,
   model: string,
-  terminologyServiceApi: TerminologyServiceApi
+  terminologyServiceApi: TerminologyServiceApi,
+  isMeasureDraft = false
 ): Promise<ElmTranslationError[]> => {
   const valuesetsErrorArray: ElmTranslationError[] = [];
   if (valuesetsArray) {
@@ -38,13 +39,24 @@ const GetValueSetErrors = async (
             valueSetUrl ? [valueSetUrl] : []
           )
           .then((response) => {
-            if (response.errorMsg) {
+            if (!Array.isArray(response) && response.errorMsg) {
               const vsErrorForElmTranslationError: ElmTranslationError =
                 processValueSetErrorForElmTranslationError(
                   response.errorMsg.toString(),
                   locator
                 );
               valuesetsErrorArray.push(vsErrorForElmTranslationError);
+            }
+            const retrievedValueSet = Array.isArray(response)
+              ? response[0]
+              : response;
+            if (isMeasureDraft && retrievedValueSet?.status === "retired") {
+              valuesetsErrorArray.push(
+                processValueSetErrorForElmTranslationError(
+                  "retired value sets are not allowed",
+                  locator
+                )
+              );
             }
           });
       })

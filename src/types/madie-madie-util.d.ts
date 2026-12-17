@@ -27,6 +27,7 @@ declare module "@madie/madie-util" {
   } from "@madie/madie-models";
   import { AxiosResponse } from "axios";
   import { Bundle } from "fhir/r4";
+  import { ValueSet } from "../api/useTerminologyServiceApi";
 
   export type OktaConfig = {
     baseUrl: string;
@@ -154,7 +155,7 @@ declare module "@madie/madie-util" {
       model: string,
       oid?: string,
       valueSetUrls?: string[]
-    ): Promise<ValueSet>;
+    ): Promise<ValueSet | ValueSet[]>;
   }
 
   export function useTerminologyServiceApi(): TerminologyServiceApi;

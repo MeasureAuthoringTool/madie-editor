@@ -153,9 +153,11 @@ const cqlToElmExternalErrors: ElmTranslationExternalError[] = [
 ];
 
 describe("Editor Validation Test", () => {
+  const mockGetValueSet = jest.fn().mockResolvedValue(fhirValueset);
   const mockTerminologyApi = {
     checkLogin: jest.fn().mockResolvedValue(true),
     validateCodes: jest.fn().mockResolvedValue(customCqlCodesValid),
+    getValueSet: mockGetValueSet,
   } as unknown as TerminologyServiceApi;
 
   const mockFhirApi = {
@@ -205,6 +207,53 @@ describe("Editor Validation Test", () => {
       "QI-Core"
     );
     expect(errorsResult).toBeNull();
+  });
+
+  it("passes the draft flag through validation and preserves the legacy default", async () => {
+    const editorContent =
+      "library Test version '1.0.0'\n" +
+      "using QICore version '4.1.0'\n" +
+      "valueset \"Test\": 'http://cts.nlm.nih.gov/fhir/ValueSet/1.2.3'";
+    mockGetValueSet.mockResolvedValueOnce([
+      {
+        ...fhirValueset,
+        status: "retired",
+      },
+    ]);
+    mockGetValueSet.mockResolvedValueOnce([
+      {
+        ...fhirValueset,
+        status: "retired",
+      },
+    ]);
+
+    const draftResult = await useGetAllErrors(
+      editorContent,
+      true,
+      mockTerminologyApi,
+      mockQdmApi,
+      mockFhirApi,
+      true
+    );
+    const legacyResult = await useGetAllErrors(
+      editorContent,
+      true,
+      mockTerminologyApi,
+      mockQdmApi,
+      mockFhirApi
+    );
+
+    expect(draftResult.errors).toEqual([
+      expect.objectContaining({
+        message: "retired value sets are not allowed",
+        errorSeverity: "Error",
+        errorType: "VSAC",
+        type: "ValueSet",
+        startLine: 3,
+        endLine: 3,
+      }),
+    ]);
+    expect(legacyResult.errors).toEqual([]);
   });
 
   it("Validate editor content has no error", async () => {
