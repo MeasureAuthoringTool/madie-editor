@@ -198,7 +198,7 @@ describe("Value Set validation", () => {
     ["active", true, false],
   ])(
     "validates status %s with draft %s",
-    async (status, isMeasureDraft, expectError) => {
+    async (status, isDraft, expectError) => {
       mockTerminologyApi.getValueSet.mockResolvedValue([
         {
           ...fhirValueset,
@@ -211,7 +211,7 @@ describe("Value Set validation", () => {
         true,
         dataModel,
         mockTerminologyApi,
-        isMeasureDraft
+        isDraft
       );
 
       expect(errors).toEqual(

@@ -17,7 +17,7 @@ const GetValueSetErrors = async (
   loggedInUMLS: boolean,
   model: string,
   terminologyServiceApi: TerminologyServiceApi,
-  isMeasureDraft = false
+  isDraft = false
 ): Promise<ElmTranslationError[]> => {
   const valuesetsErrorArray: ElmTranslationError[] = [];
   if (valuesetsArray) {
@@ -50,7 +50,7 @@ const GetValueSetErrors = async (
             const retrievedValueSet = Array.isArray(response)
               ? response[0]
               : response;
-            if (isMeasureDraft && retrievedValueSet?.status === "retired") {
+            if (isDraft && retrievedValueSet?.status === "retired") {
               valuesetsErrorArray.push(
                 processValueSetErrorForElmTranslationError(
                   "retired value sets are not allowed",

@@ -42,7 +42,7 @@ export const validateContent: (
   terminologyServiceApi: TerminologyServiceApi,
   qdmApi: QdmElmTranslationServiceApi,
   fhirApi: FhirElmTranslationServiceApi,
-  isMeasureDraft?: boolean
+  isDraft?: boolean
 ) => Promise<ValidationResult> = getAllErrors;
 
 export const synchingEditorCqlContent: (
