@@ -41,7 +41,8 @@ export const validateContent: (
   checkContext: boolean,
   terminologyServiceApi: TerminologyServiceApi,
   qdmApi: QdmElmTranslationServiceApi,
-  fhirApi: FhirElmTranslationServiceApi
+  fhirApi: FhirElmTranslationServiceApi,
+  isDraft?: boolean
 ) => Promise<ValidationResult> = getAllErrors;
 
 export const synchingEditorCqlContent: (

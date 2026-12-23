@@ -111,12 +111,13 @@ describe("Value Set validation", () => {
   });
 
   it("get value set no error", async () => {
-    mockTerminologyApi.getValueSet.mockResolvedValue(fhirValueset);
+    mockTerminologyApi.getValueSet.mockResolvedValue([fhirValueset]);
 
     const valuesetErrors = await GetValueSetErrors(
       cqlValueset,
       true,
-      dataModel
+      dataModel,
+      mockTerminologyApi
     );
     expect(valuesetErrors.length).toBe(0);
   });
@@ -127,7 +128,8 @@ describe("Value Set validation", () => {
     const valuesetErrors = await GetValueSetErrors(
       qicoreCqlValuesetWithIncorrectUrl,
       true,
-      "QICore"
+      "QICore",
+      mockTerminologyApi
     );
     expect(valuesetErrors.length).toBe(1);
   });
@@ -138,14 +140,20 @@ describe("Value Set validation", () => {
     const valuesetErrors = await GetValueSetErrors(
       qdmCqlValuesetWithIncorrectUrl,
       true,
-      "QDM"
+      "QDM",
+      mockTerminologyApi
     );
 
     expect(valuesetErrors.length).toBe(1);
   });
 
   it("get value set null input", async () => {
-    const valuesetErrors = await GetValueSetErrors(null, true, dataModel);
+    const valuesetErrors = await GetValueSetErrors(
+      null,
+      true,
+      dataModel,
+      mockTerminologyApi
+    );
     expect(valuesetErrors).toEqual([]);
   });
 
@@ -158,7 +166,7 @@ describe("Value Set validation", () => {
       invalidValueSets,
       true,
       dataModel,
-      useTerminologyServiceApi()
+      mockTerminologyApi
     );
 
     expect(valuesetErrors.length).toBe(4);
@@ -178,9 +186,88 @@ describe("Value Set validation", () => {
       cqlValueset,
       false,
       dataModel,
-      useTerminologyServiceApi()
+      mockTerminologyApi
     );
 
     expect(valuesetErrors.length).toBe(0);
+  });
+
+  it.each([
+    ["retired", true, true],
+    ["retired", false, false],
+    ["active", true, false],
+  ])(
+    "validates status %s with draft %s",
+    async (status, isDraft, expectError) => {
+      mockTerminologyApi.getValueSet.mockResolvedValue([
+        {
+          ...fhirValueset,
+          status,
+        },
+      ]);
+
+      const errors = await GetValueSetErrors(
+        cqlValueset,
+        true,
+        dataModel,
+        mockTerminologyApi,
+        isDraft
+      );
+
+      expect(errors).toEqual(
+        expectError
+          ? [
+              {
+                startLine: 13,
+                startChar: 0,
+                endLine: 13,
+                endChar: 96,
+                errorSeverity: "Error",
+                errorType: "VSAC",
+                message: "retired value sets are not allowed",
+                targetIncludeLibraryId: "",
+                targetIncludeLibraryVersionId: "",
+                type: "ValueSet",
+              },
+            ]
+          : []
+      );
+    }
+  );
+
+  it("accepts an empty result array", async () => {
+    mockTerminologyApi.getValueSet.mockResolvedValue([]);
+
+    expect(
+      await GetValueSetErrors(
+        cqlValueset,
+        true,
+        dataModel,
+        mockTerminologyApi,
+        true
+      )
+    ).toEqual([]);
+  });
+
+  it("preserves URL and retrieval errors when a retired value set is returned", async () => {
+    mockTerminologyApi.getValueSet.mockResolvedValue({
+      ...fhirValueset,
+      status: "retired",
+      errorMsg: "retrieval error",
+    });
+
+    const errors = await GetValueSetErrors(
+      qicoreCqlValuesetWithIncorrectUrl,
+      true,
+      dataModel,
+      mockTerminologyApi,
+      true
+    );
+
+    expect(errors.map((error) => error.message)).toEqual([
+      expect.stringContaining("is not a valid URL"),
+      "retrieval error",
+      "retired value sets are not allowed",
+    ]);
   });
 });

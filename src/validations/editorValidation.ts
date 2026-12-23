@@ -30,7 +30,8 @@ export const getAllErrors = async (
   checkContext: boolean,
   terminologyServiceApi: TerminologyServiceApi,
   qdmApi: QdmElmTranslationServiceApi,
-  fhirApi: FhirElmTranslationServiceApi
+  fhirApi: FhirElmTranslationServiceApi,
+  isDraft = false
 ): Promise<ValidationResult> => {
   if (cql && cql.trim().length > 0) {
     const cqlResult: CqlResult = new CqlAntlr(cql).parse();
@@ -56,7 +57,8 @@ export const getAllErrors = async (
           cqlResult.valueSets,
           isLoggedInUMLS.valueOf(),
           cqlResult?.usings[0]?.name,
-          terminologyServiceApi
+          terminologyServiceApi,
+          isDraft
         ),
       ]);
     const codeSystemCqlErrors =
