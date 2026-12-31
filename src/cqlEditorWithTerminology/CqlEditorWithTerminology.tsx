@@ -46,6 +46,9 @@ const CqlEditorWithTerminology = ({
   resetCql,
   getCqlDefinitionReturnTypes,
   hasCqlError,
+  onInlineCommentControllerReady,
+  onInlineCommentAnchorsChange,
+  onInlineCommentSelect,
 }: EditorPropsType) => {
   const [expanded, setExpanded] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -104,6 +107,11 @@ const CqlEditorWithTerminology = ({
                   readOnly={readOnly}
                   validationsEnabled={validationsEnabled}
                   setOutboundAnnotations={setOutboundAnnotations}
+                  onInlineCommentControllerReady={
+                    onInlineCommentControllerReady
+                  }
+                  onInlineCommentAnchorsChange={onInlineCommentAnchorsChange}
+                  onInlineCommentSelect={onInlineCommentSelect}
                 />
               </div>
             </div>
