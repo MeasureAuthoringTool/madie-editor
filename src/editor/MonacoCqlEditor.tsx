@@ -15,6 +15,11 @@ import {
   mapToMonacoMarkers,
 } from "./markers/markerMapper";
 import { buildDecorations } from "./decorations/decorationManager";
+import {
+  createInlineCommentController,
+  InlineCommentAnchor,
+  InlineCommentController,
+} from "./inlineComments";
 import "./monaco-custom.css";
 import {
   getSearchToggleEventName,
@@ -54,6 +59,11 @@ interface MonacoCqlEditorProps {
   setOutboundAnnotations?: Function;
   onMountEditor?: (editor: monaco.editor.IStandaloneCodeEditor) => void;
   onCursorPositionChange?: (position: MonacoEditorCursorPosition) => void;
+  onInlineCommentControllerReady?: (
+    controller: InlineCommentController | null
+  ) => void;
+  onInlineCommentAnchorsChange?: (anchors: InlineCommentAnchor[]) => void;
+  onInlineCommentSelect?: (commentIds: string[], lineNumber: number) => void;
   parseValue: (nextValue: string) => MonacoParseResult;
 }
 
@@ -70,12 +80,38 @@ const MonacoCqlEditor = ({
   setOutboundAnnotations,
   onMountEditor,
   onCursorPositionChange,
+  onInlineCommentControllerReady,
+  onInlineCommentAnchorsChange,
+  onInlineCommentSelect,
   parseValue,
 }: MonacoCqlEditorProps) => {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const modelRef = useRef<monaco.editor.ITextModel | null>(null);
   const decorationsRef =
     useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
+  const inlineControllerRef = useRef<
+    (InlineCommentController & monaco.IDisposable) | null
+  >(null);
+  const inlineCallbacksRef = useRef({
+    onInlineCommentControllerReady,
+    onInlineCommentAnchorsChange,
+    onInlineCommentSelect,
+  });
+  inlineCallbacksRef.current = {
+    onInlineCommentControllerReady,
+    onInlineCommentAnchorsChange,
+    onInlineCommentSelect,
+  };
+
+  useEffect(() => {
+    return () => {
+      if (inlineControllerRef.current) {
+        inlineControllerRef.current.dispose();
+        inlineControllerRef.current = null;
+        inlineCallbacksRef.current.onInlineCommentControllerReady?.(null);
+      }
+    };
+  }, []);
 
   const searchToggleEventName = useMemo(
     () => getSearchToggleEventName(enableToggleSearchEvent),
@@ -171,6 +207,22 @@ const MonacoCqlEditor = ({
         modelRef.current = editor.getModel?.() ?? null;
         decorationsRef.current =
           editor.createDecorationsCollection?.([]) ?? null;
+        // Mocked editors in consuming apps' tests may not provide a full model.
+        if (editor.getModel?.()?.onDidChangeContent) {
+          inlineControllerRef.current?.dispose();
+          inlineControllerRef.current = createInlineCommentController(
+            editor,
+            (anchors) =>
+              inlineCallbacksRef.current.onInlineCommentAnchorsChange?.(
+                anchors
+              ),
+            (ids, line) =>
+              inlineCallbacksRef.current.onInlineCommentSelect?.(ids, line)
+          );
+          inlineCallbacksRef.current.onInlineCommentControllerReady?.(
+            inlineControllerRef.current
+          );
+        }
         onMountEditor?.(editor);
 
         editor.onDidFocusEditorText?.(() => {

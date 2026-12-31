@@ -54,3 +54,7 @@ export const isUsingEmpty: (editorVal: string) => boolean =
 export type { EditorPropsType as MadieEditorPropsType };
 export type { MonacoJsonEditorProps };
 export type { EditorAnnotation, EditorErrorMarker };
+export type {
+  InlineCommentAnchor,
+  InlineCommentController,
+} from "./editor/inlineComments";

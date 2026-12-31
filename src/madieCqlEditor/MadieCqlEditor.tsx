@@ -15,6 +15,10 @@ import {
 import { Definition } from "../CqlBuilderPanel/definitionsSection/definitionBuilder/DefinitionBuilder";
 import { SelectedLibrary } from "../CqlBuilderPanel/Includes/CqlLibraryDetailsDialog";
 import { Funct } from "../CqlBuilderPanel/functionsSection/functionBuilder/FunctionBuilder";
+import {
+  InlineCommentAnchor,
+  InlineCommentController,
+} from "../editor/inlineComments";
 
 export interface EditorPropsType {
   serviceConfig?: any;
@@ -58,6 +62,11 @@ export interface EditorPropsType {
   getCqlDefinitionReturnTypes?: () => void;
   setOutboundAnnotations?: Function;
   hasCqlError?: boolean;
+  onInlineCommentControllerReady?: (
+    controller: InlineCommentController | null
+  ) => void;
+  onInlineCommentAnchorsChange?: (anchors: InlineCommentAnchor[]) => void;
+  onInlineCommentSelect?: (commentIds: string[], lineNumber: number) => void;
 }
 
 export interface UpdatedCqlObject {
@@ -357,6 +366,9 @@ const MadieCqlEditor = ({
   validationsEnabled = true,
   enableToggleSearchEvent = true,
   setOutboundAnnotations,
+  onInlineCommentControllerReady,
+  onInlineCommentAnchorsChange,
+  onInlineCommentSelect,
 }: EditorPropsType) => {
   return (
     <div style={{ height: "inherit" }}>
@@ -371,6 +383,9 @@ const MadieCqlEditor = ({
         inboundAnnotations={inboundAnnotations || []}
         inboundErrorMarkers={inboundErrorMarkers || []}
         setOutboundAnnotations={setOutboundAnnotations}
+        onInlineCommentControllerReady={onInlineCommentControllerReady}
+        onInlineCommentAnchorsChange={onInlineCommentAnchorsChange}
+        onInlineCommentSelect={onInlineCommentSelect}
         parseValue={(nextValue) => {
           const errors = parseEditorContent(nextValue);
           return {

@@ -46,6 +46,9 @@ jest.mock(
         defineTheme: jest.fn(),
         setTheme: jest.fn(),
         setModelMarkers: jest.fn(),
+        TrackedRangeStickiness: { NeverGrowsWhenTypingAtEdges: 1 },
+        MouseTargetType: { GUTTER_GLYPH_MARGIN: 2, GUTTER_LINE_NUMBERS: 3 },
+        GlyphMarginLane: { Right: 3 },
       },
     };
   },
